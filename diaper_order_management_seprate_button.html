@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diaper Order Management</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px 14px; background: #f3f6fb;
+      color: #182230; font-family: Arial, Helvetica, sans-serif;
+    }
+    .container {
+      max-width: 680px; margin: 20px auto; background: #fff;
+      border-radius: 16px; padding: 28px;
+      box-shadow: 0 8px 30px rgba(20, 40, 80, .08);
+    }
+    h1 { margin: 0 0 8px; font-size: 25px; }
+    .subtitle { color: #687385; margin: 0 0 25px; font-size: 14px; }
+    label { display: block; font-weight: 600; margin: 17px 0 7px; font-size: 14px; }
+    input, select {
+      width: 100%; min-height: 46px; padding: 11px 12px;
+      border: 1px solid #d5dce6; border-radius: 9px;
+      font-size: 15px; background: #fff; color: #182230;
+    }
+    input:focus, select:focus { outline: 2px solid #b8d6ff; border-color: #3984e8; }
+    .section-title { margin: 27px 0 4px; font-size: 18px; }
+    .order-row {
+      display: grid; grid-template-columns: 1fr 1fr 42px;
+      gap: 10px; align-items: end; margin-top: 12px;
+      padding: 13px; background: #f7f9fc; border-radius: 11px;
+    }
+    .order-row label { margin-top: 0; }
+    .remove {
+      height: 44px; border: 0; border-radius: 9px;
+      background: #feecec; color: #c62828; font-size: 22px; cursor: pointer;
+    }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 17px; }
+    button { font-size: 15px; font-weight: 600; cursor: pointer; }
+    .add {
+      background: #edf4ff; color: #175bb5; border: 1px solid #c9ddfb;
+      border-radius: 9px; padding: 12px 16px;
+    }
+    .total {
+      margin-top: 20px; padding: 16px; border-radius: 10px;
+      background: #f0f7ff; display: flex; justify-content: space-between;
+      font-weight: 700; font-size: 17px;
+    }
+    .share {
+      width: 100%; margin-top: 22px; min-height: 50px;
+      border: 0; border-radius: 10px; color: white;
+      background: #20a85a; font-size: 16px;
+    }
+    .share:hover { background: #168c49; }
+    .hint { color: #778294; font-size: 12px; margin-top: 6px; }
+    .error { color: #c62828; font-size: 13px; margin-top: 12px; min-height: 18px; }
+    @media (max-width: 520px) {
+      .container { padding: 21px 16px; margin: 0 auto; }
+      .order-row { grid-template-columns: 1fr 1fr 38px; gap: 7px; padding: 10px; }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Diaper Order Management</h1>
+    <p class="subtitle">Enter customer details and diaper order information.</p>
+
+    <form id="orderForm">
+      <label for="customerName">Customer Name *</label>
+      <input id="customerName" type="text" placeholder="Enter customer name"
+             autocomplete="name" required maxlength="100">
+
+      <label for="mobile">Mobile Number *</label>
+      <input id="mobile" type="tel" inputmode="numeric" placeholder="10-digit mobile number"
+             autocomplete="tel-national" maxlength="10" pattern="[6-9][0-9]{9}" required>
+      <div class="hint">Enter a valid 10-digit Indian mobile number.</div>
+
+      <h2 class="section-title">Diaper Order Details</h2>
+      <div id="orderRows"></div>
+
+      <div class="actions">
+        <button class="add" type="button" id="addRow">+ Add More Size</button>
+      </div>
+
+      <div class="total">
+        <span>Total Count of Bora</span>
+        <span id="totalBora">0</span>
+      </div>
+
+      <div class="error" id="errorMessage" role="alert"></div>
+      <button class="share" type="button" id="sendToOwner">Send Order to Owner WhatsApp</button>
+      <button class="share" type="button" id="sendToCustomer" style="background:#2878c7;margin-top:10px">Send Confirmation to Customer</button>
+    </form>
+  </main>
+
+  <template id="rowTemplate">
+    <div class="order-row">
+      <div>
+        <label>Diaper Size *</label>
+        <select class="size" required>
+          <option value="NB">NB</option>
+          <option value="S">S</option>
+          <option value="M">M</option>
+          <option value="L">L</option>
+        </select>
+      </div>
+      <div>
+        <label>Count of Bora *</label>
+        <input class="count" type="number" min="1" step="1" placeholder="Enter count" required>
+      </div>
+      <button type="button" class="remove" aria-label="Remove size row" title="Remove">×</button>
+    </div>
+  </template>
+
+  <script>
+    const rows = document.getElementById('orderRows');
+    const template = document.getElementById('rowTemplate');
+    const totalDisplay = document.getElementById('totalBora');
+    const errorMessage = document.getElementById('errorMessage');
+
+    function addRow() {
+      const fragment = template.content.cloneNode(true);
+      const row = fragment.querySelector('.order-row');
+      row.querySelector('.remove').addEventListener('click', () => {
+        row.remove();
+        updateTotal();
+      });
+      row.querySelector('.count').addEventListener('input', updateTotal);
+      row.querySelector('.size').addEventListener('change', updateTotal);
+      rows.appendChild(fragment);
+      updateTotal();
+    }
+
+    function updateTotal() {
+      let total = 0;
+      rows.querySelectorAll('.count').forEach(input => {
+        const value = Number(input.value);
+        if (Number.isInteger(value) && value > 0) total += value;
+      });
+      totalDisplay.textContent = total;
+    }
+
+    document.getElementById('addRow').addEventListener('click', addRow);
+
+    function buildOrderMessage() {
+      errorMessage.textContent = '';
+      const name = document.getElementById('customerName').value.trim();
+      const mobile = document.getElementById('mobile').value.trim();
+      const mobilePattern = /^[6-9]\d{9}$/;
+
+      if (!name) {
+        errorMessage.textContent = 'Please enter customer name.';
+        document.getElementById('customerName').focus();
+        return null;
+      }
+      if (!mobilePattern.test(mobile)) {
+        errorMessage.textContent = 'Please enter a valid 10-digit Indian mobile number.';
+        document.getElementById('mobile').focus();
+        return null;
+      }
+
+      const orderRows = [...rows.querySelectorAll('.order-row')];
+      if (orderRows.length === 0) {
+        errorMessage.textContent = 'Please add at least one diaper size.';
+        return null;
+      }
+
+      const orders = [];
+      for (const row of orderRows) {
+        const size = row.querySelector('.size').value;
+        const countText = row.querySelector('.count').value.trim();
+        const count = Number(countText);
+        if (!countText || !Number.isInteger(count) || count < 1) {
+          errorMessage.textContent = 'Please enter a valid Bora count (minimum 1) for every size.';
+          row.querySelector('.count').focus();
+          return null;
+        }
+        orders.push({ size, count });
+      }
+
+      const total = orders.reduce((sum, item) => sum + item.count, 0);
+      const lines = [
+        '*New Diaper Order*', '',
+        `Customer Name: ${name}`,
+        `Mobile Number: +91 ${mobile}`, '',
+        '*Order Details:*',
+        ...orders.map(item => `• ${item.size} - ${item.count} Bora`),
+        '', `*Total Bora: ${total}*`
+      ];
+      return { message: lines.join('\n'), mobile };
+    }
+
+    function openWhatsApp(number, message) {
+      const url = `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    document.getElementById('sendToOwner').addEventListener('click', () => {
+      const order = buildOrderMessage();
+      if (!order) return;
+      // Replace this placeholder with the owner's WhatsApp number, including country code 91.
+      const ownerWhatsAppNumber = '917874827782';
+      if (!/^91[6-9]\d{9}$/.test(ownerWhatsAppNumber)) {
+        errorMessage.textContent = 'Please add your WhatsApp number in the HTML code (ownerWhatsAppNumber).';
+        return;
+      }
+      openWhatsApp(ownerWhatsAppNumber, order.message);
+    });
+
+    document.getElementById('sendToCustomer').addEventListener('click', () => {
+      const order = buildOrderMessage();
+      if (!order) return;
+      openWhatsApp('91' + order.mobile, order.message);
+    });
+    addRow();
+  </script>
+</body>
+</html>
